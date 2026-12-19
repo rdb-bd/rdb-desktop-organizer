@@ -131,9 +131,23 @@ internal sealed class MainForm : Form
             if (name.Equals("desktop", StringComparison.OrdinalIgnoreCase)) continue;
             _paths[name] = path;
             var (group, c1, c2, icon) = Categorize(name, path);
-            apps.Add(new { name, group, c1, c2, icon });
+            apps.Add(new { name, group, c1, c2, icon, img = IconBase64(path) });
         }
         return apps;
+    }
+
+    private static string IconBase64(string path)
+    {
+        try
+        {
+            using var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
+            if (icon == null) return "";
+            using var bmp = icon.ToBitmap();
+            using var ms = new MemoryStream();
+            bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+            return "data:image/png;base64," + Convert.ToBase64String(ms.ToArray());
+        }
+        catch { return ""; }
     }
 
     private static (string, string, string, string) Categorize(string name, string path)

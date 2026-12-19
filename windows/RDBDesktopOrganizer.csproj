@@ -8,9 +8,9 @@
     <AssemblyName>RDB-Desktop-Organizer</AssemblyName>
     <RootNamespace>RDBDesktopOrganizer</RootNamespace>
     <ApplicationIcon>icon.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
-    <FileVersion>1.1.0.0</FileVersion>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <Version>1.1.1</Version>
+    <FileVersion>1.1.1.0</FileVersion>
+    <AssemblyVersion>1.1.1.0</AssemblyVersion>
     <Company>RDB.BD</Company>
     <Product>RDB Desktop Organizer</Product>
     <Description>Free desktop organizer for Windows by RDB.BD</Description>
