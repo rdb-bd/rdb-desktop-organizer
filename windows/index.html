@@ -514,7 +514,7 @@ var I18N = {
     safetyShort:"No file is ever deleted — Undo brings everything back.",
     sysNote:"System monitor · preview",
     statApps:"icons",statGroups:"groups",
-    hint:"Drag an icon onto a tab — or tap an icon, then choose where it goes.",
+    hint:"Double-click an icon to open it. Drag onto a tab to move it.",
     beforeTitle:"Before — scattered desktop",
     beforeText:"This is how the desktop looks now. Press Organize and every icon lands in its own group on the shelf.",
     dlgTitle:"Create a new group",dlgText:"Give it a name — for example Work, Games or Documents. Then drag icons into it.",
@@ -1026,6 +1026,21 @@ setInterval(tickMeters, 2400);
     if(act==='organize')setTimeout(function(){send('organize');},50);
     if(act==='undo')setTimeout(function(){send('undo');},50);
     if(act==='restore')setTimeout(function(){send('restore');},50);
+  },true);
+  function launch(idx){
+    try{
+      var app=state.apps[idx];
+      if(app&&window.chrome&&window.chrome.webview){
+        window.chrome.webview.postMessage(JSON.stringify({action:'launch',name:app.name}));
+      }
+    }catch(e){}
+  }
+  document.addEventListener('dblclick',function(e){
+    var tile=e.target.closest?e.target.closest('[data-tile]'):null;
+    if(tile) launch(parseInt(tile.getAttribute('data-tile'),10));
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&typeof selectedApp!=='undefined'&&selectedApp!==null&&document.activeElement.tagName!=='INPUT') launch(selectedApp);
   },true);
 })();
 </script>
