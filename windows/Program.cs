@@ -19,6 +19,10 @@ internal sealed class MainForm : Form
 {
     private readonly WebView2 _webView = new() { Dock = DockStyle.Fill };
     private readonly NotifyIcon _tray = new();
+    private readonly System.Windows.Forms.Timer _hideTimer = new() { Interval = 400 };
+    private bool _autoHide;
+    private bool _expanded;
+    private DateTime _lastInside = DateTime.Now;
     private readonly string _desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
     private readonly string _appDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RDBDesktopOrganizer");
@@ -40,6 +44,19 @@ internal sealed class MainForm : Form
         Controls.Add(_webView);
         SetupTray();
         EnableAutoStart();
+        _hideTimer.Tick += (_, _) =>
+        {
+            if (!_autoHide || !Visible) return;
+            bool inside = Bounds.Contains(Cursor.Position);
+            if (inside) { _lastInside = DateTime.Now; if (Top > Screen.PrimaryScreen!.WorkingArea.Bottom - Height - 6) SetExpanded(_expanded); }
+            else if ((DateTime.Now - _lastInside).TotalSeconds > 2)
+            {
+                var area = Screen.PrimaryScreen!.WorkingArea;
+                Location = new Point(Left, area.Bottom - 8);
+            }
+        };
+        _hideTimer.Start();
+        try { RegisterHotKey(Handle, 1, 0x0002 | 0x0001, (int)Keys.D); } catch { }
         Load += async (_, _) =>
         {
             try { await InitializeAsync(); }
@@ -59,6 +76,9 @@ internal sealed class MainForm : Form
         var menu = new ContextMenuStrip();
         menu.Items.Add("Show dock", null, (_, _) => { Show(); TopMost = true; });
         menu.Items.Add("Hide dock", null, (_, _) => Hide());
+        var autoItem = new ToolStripMenuItem("Auto-hide dock") { CheckOnClick = true };
+        autoItem.CheckedChanged += (_, _) => { _autoHide = autoItem.Checked; if (!_autoHide) SetExpanded(_expanded); };
+        menu.Items.Add(autoItem);
         menu.Items.Add("Donation", null, (_, _) =>
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://rdb-bd.github.io/donate/") { UseShellExecute = true }));
         menu.Items.Add("Exit", null, (_, _) => { _tray.Visible = false; Close(); });
@@ -80,10 +100,20 @@ internal sealed class MainForm : Form
 
     private void SetExpanded(bool expanded)
     {
+        _expanded = expanded;
         var area = Screen.PrimaryScreen!.WorkingArea;
         Height = expanded ? Math.Min(560, area.Height - 40) : 118;
         Location = new Point(area.Left + (area.Width - Width) / 2, area.Bottom - Height - 6);
         TopMost = true;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, int vk);
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x0312) { if (Visible) Hide(); else { Show(); TopMost = true; } }
+        base.WndProc(ref m);
     }
 
     private async Task InitializeAsync()
