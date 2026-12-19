@@ -1,0 +1,57 @@
+name: Build Windows PC Software
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "windows/**"
+      - "index.html"
+      - ".github/workflows/build.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Publish Windows app
+        shell: pwsh
+        run: |
+          dotnet publish windows/RDBDesktopOrganizer.csproj -c Release -r win-x64 --self-contained true -o dist/app
+          Compress-Archive -Path dist/app/* -DestinationPath dist/RDB-Desktop-Organizer-Windows.zip -Force
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" windows\installer.iss
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RDB-Desktop-Organizer-Windows
+          path: |
+            dist/RDB-Desktop-Organizer-Setup.exe
+            dist/RDB-Desktop-Organizer-Windows.zip
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: RDB Desktop Organizer v1.0.0 - free download
+          body: |
+            Free desktop organizer for Windows PC by RDB.BD.
+
+            Recommended: download RDB-Desktop-Organizer-Setup.exe and install it like normal software. A portable ZIP is also available.
+
+            Files open on your own computer only, nothing is uploaded.
+
+            Support our humanitarian work: https://rdb-bd.github.io/donate/
+            Send Money +8801338708601 (bKash/Nagad/Rocket/Upay), reference: RDB Donation
+
+            Licensed under Apache-2.0 with mandatory RDB.BD credit.
+          files: |
+            dist/RDB-Desktop-Organizer-Setup.exe
+            dist/RDB-Desktop-Organizer-Windows.zip
