@@ -1,0 +1,1033 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>RDB Desktop Organizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#0e7a52;--green-deep:#0b4a33;--red:#d63a33;--gold:#f0bc55;
+  --txt:#f4f8ff;--txt-dim:rgba(226,238,255,.72);
+  --glass:rgba(13,32,58,.40);--glass-strong:rgba(9,24,46,.68);
+  --glass-line:rgba(255,255,255,.20);--glass-hover:rgba(255,255,255,.14);
+  --shelf:linear-gradient(180deg,rgba(26,56,98,.58),rgba(8,26,52,.66));
+  --dock:linear-gradient(180deg,rgba(70,130,190,.34),rgba(10,30,60,.55));
+  --icon:56px;
+}
+body[data-theme="dark"]{
+  --txt:#eef4ee;--txt-dim:rgba(220,235,225,.66);
+  --glass:rgba(10,16,14,.55);--glass-strong:rgba(8,13,11,.82);
+  --glass-line:rgba(255,255,255,.13);--glass-hover:rgba(255,255,255,.09);
+  --shelf:linear-gradient(180deg,rgba(24,34,30,.78),rgba(8,13,11,.88));
+  --dock:linear-gradient(180deg,rgba(40,58,50,.55),rgba(6,10,8,.78));
+}
+body[data-theme="light"]{
+  --txt:#10233c;--txt-dim:rgba(16,35,60,.66);
+  --glass:rgba(255,255,255,.44);--glass-strong:rgba(255,255,255,.80);
+  --glass-line:rgba(20,50,90,.16);--glass-hover:rgba(20,60,110,.10);
+  --shelf:linear-gradient(180deg,rgba(255,255,255,.62),rgba(225,240,252,.58));
+  --dock:linear-gradient(180deg,rgba(255,255,255,.55),rgba(210,232,250,.55));
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,"Hind Siliguri",sans-serif;color:var(--txt);
+  min-height:100dvh;overflow-x:hidden;transition:background .6s,color .3s;
+  background:
+    radial-gradient(900px 480px at 50% 108%,rgba(255,150,70,.55),transparent 62%),
+    radial-gradient(1100px 640px at 84% -14%,rgba(56,189,248,.55),transparent 62%),
+    radial-gradient(900px 620px at -12% 82%,rgba(20,184,166,.40),transparent 60%),
+    linear-gradient(180deg,#071a38 0%,#0a2c54 42%,#14506b 72%,#7a4a3a 118%);
+  background-attachment:fixed}
+body[data-theme="dark"]{background:
+    radial-gradient(900px 500px at 78% -12%,rgba(18,160,106,.34),transparent 62%),
+    radial-gradient(800px 520px at 8% 96%,rgba(11,74,51,.5),transparent 64%),
+    linear-gradient(165deg,#050807 0%,#0a1410 52%,#0d2018 100%);background-attachment:fixed}
+body[data-theme="light"]{background:
+    radial-gradient(900px 480px at 50% 110%,rgba(255,190,120,.65),transparent 62%),
+    radial-gradient(1100px 640px at 84% -14%,rgba(125,211,252,.8),transparent 62%),
+    radial-gradient(900px 620px at -12% 82%,rgba(110,231,183,.55),transparent 60%),
+    linear-gradient(180deg,#bfe0f7 0%,#a9d3f2 48%,#cdeede 100%);background-attachment:fixed}
+/* horizon hills silhouette */
+body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:34vh;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,20,18,0),rgba(4,24,20,.55) 55%,rgba(3,16,14,.9));
+  clip-path:polygon(0 62%,7% 52%,16% 60%,26% 44%,37% 56%,48% 40%,59% 54%,70% 42%,81% 56%,90% 46%,100% 58%,100% 100%,0 100%)}
+body[data-theme="light"]::before{background:linear-gradient(180deg,rgba(20,80,60,0),rgba(20,90,64,.35) 55%,rgba(14,70,50,.62))}
+body::after{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;
+  background:radial-gradient(42% 26% at 72% 20%,rgba(255,255,255,.18),transparent 70%),
+             radial-gradient(34% 22% at 16% 66%,rgba(125,249,255,.13),transparent 70%);
+  filter:blur(30px)}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:10px}
+.stage{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:16px 20px 40px;
+  display:flex;flex-direction:column;gap:14px;min-height:100dvh}
+.toprow{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between}
+
+/* ── Widgets ── */
+.widgets{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+.widget{background:var(--glass);border:1px solid var(--glass-line);border-radius:20px;color:var(--txt);
+  backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);
+  box-shadow:0 20px 44px rgba(3,14,30,.34),inset 0 1px 0 rgba(255,255,255,.22);padding:14px 18px}
+.clock-w{display:flex;align-items:center;gap:16px}
+.clock-face{width:74px;height:74px;flex:none;filter:drop-shadow(0 8px 16px rgba(3,14,30,.45))}
+.clock-time{font-size:34px;font-weight:700;letter-spacing:.5px;line-height:1;font-variant-numeric:tabular-nums;
+  text-shadow:0 2px 14px rgba(3,14,30,.45)}
+body[data-theme="light"] .clock-time{text-shadow:none}
+.clock-date{font-size:13.5px;font-weight:600;color:var(--txt-dim);margin-top:5px}
+.cal-w{min-width:196px}
+.cal-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.cal-head b{font-size:14.5px}
+.cal-head span{font-size:11px;font-weight:700;color:var(--txt-dim);letter-spacing:.6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:11.5px;font-weight:600}
+.cal-grid .dow{color:var(--txt-dim);font-size:10px;font-weight:700;padding:2px 0}
+.cal-grid .day{padding:3px 0;border-radius:8px;color:var(--txt-dim)}
+.cal-grid .day.today{background:linear-gradient(145deg,#12a06a,var(--green-deep));color:#fff;font-weight:800;
+  box-shadow:0 4px 12px rgba(6,60,40,.5)}
+.sys-w{min-width:208px;display:flex;flex-direction:column;justify-content:center;gap:11px}
+.meter{display:grid;grid-template-columns:34px 1fr 40px;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.5px}
+.meter .track{height:9px;border-radius:99px;background:rgba(127,160,200,.28);overflow:hidden;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+.meter .fill{height:100%;border-radius:99px;transition:width 1.1s cubic-bezier(.3,.8,.3,1)}
+.meter .fill.cpu{background:linear-gradient(90deg,#38bdf8,#2563eb)}
+.meter .fill.ram{background:linear-gradient(90deg,#2bd9a9,#0e7a52)}
+.meter .pct{text-align:right;font-variant-numeric:tabular-nums;color:var(--txt-dim);font-weight:700}
+.sys-note{font-size:10.5px;font-weight:600;color:var(--txt-dim);letter-spacing:.4px}
+
+/* ── Floating control pills ── */
+.controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:flex-end;max-width:760px}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--glass-line);
+  background:var(--glass);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+  color:var(--txt);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;min-height:38px;
+  box-shadow:0 10px 28px rgba(3,14,30,.30),inset 0 1px 0 rgba(255,255,255,.22);transition:.18s;text-decoration:none}
+.pill:hover{background:var(--glass-hover);transform:translateY(-1px)}
+.pill:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.pill.primary{background:linear-gradient(145deg,#12a06a,var(--green-deep));color:#fff;border-color:rgba(255,255,255,.25);
+  box-shadow:0 12px 30px rgba(6,60,40,.45),inset 0 1px 0 rgba(255,255,255,.35);font-size:14.5px;padding:9px 20px}
+.pill.donate{background:linear-gradient(145deg,#e8483f,#b9231c);color:#fff;border-color:rgba(255,255,255,.25);
+  box-shadow:0 12px 30px rgba(120,18,12,.42),inset 0 1px 0 rgba(255,255,255,.35)}
+.brand-pill{gap:9px;padding:6px 16px 6px 7px}
+.brand-pill .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#12a06a,var(--green-deep));
+  display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.brand-pill b{font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--glass-line);background:var(--glass);border-radius:999px;overflow:hidden;
+  backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+  box-shadow:0 10px 28px rgba(3,14,30,.30),inset 0 1px 0 rgba(255,255,255,.22)}
+.seg button{border:0;background:transparent;color:var(--txt);padding:7px 12px;font-weight:700;font-size:12.5px;min-height:38px;transition:.15s}
+.seg button.on{background:rgba(255,255,255,.92);color:#0a2a52}
+.meta-line{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:12px;font-weight:600;
+  color:var(--txt-dim);text-shadow:0 1px 10px rgba(3,14,30,.55)}
+body[data-theme="light"] .meta-line{text-shadow:none}
+.meta-line b{font-size:16px;color:var(--txt)}
+.spacer{flex:1;min-height:8px}
+
+/* ── Before: scattered icons on the wallpaper ── */
+.messy{display:none;padding:6px 4px 150px}
+.messy.show{display:block}
+.messy h2{margin:0 0 4px;font-size:22px;text-shadow:0 2px 14px rgba(3,14,30,.6)}
+.messy p{margin:0 0 20px;font-size:14px;color:var(--txt-dim);text-shadow:0 1px 10px rgba(3,14,30,.6)}
+.messy .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 8px}
+.messy .tile:nth-child(3n){transform:rotate(-2deg) translateY(7px)}
+.messy .tile:nth-child(4n){transform:rotate(1.6deg)}
+.messy .tile:nth-child(5n){transform:translateY(11px) rotate(-1deg)}
+.messy .tile:hover{transform:translateY(-2px) rotate(0)}
+
+/* ── Shelf + dock cluster pinned to the bottom ── */
+.cluster{position:fixed;left:50%;transform:translateX(-50%);z-index:45;
+  bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  width:min(1080px,calc(100vw - 24px));display:flex;flex-direction:column;align-items:center;gap:12px}
+.shelf{width:100%;background:var(--shelf);border:1px solid var(--glass-line);border-radius:26px;color:var(--txt);
+  backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6);
+  box-shadow:0 34px 80px rgba(2,10,26,.55),inset 0 1px 0 rgba(255,255,255,.28);
+  padding:12px 16px 10px;transition:opacity .3s,transform .3s}
+.shelf.pulse{animation:pulse .55s ease}
+@keyframes pulse{0%{transform:scale(.99)}55%{transform:scale(1.008)}100%{transform:scale(1)}}
+body.before-mode .shelf{display:none}
+.shelf-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;flex:1}
+.tab{display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;background:transparent;color:var(--txt-dim);
+  border-radius:13px 13px 4px 4px;padding:8px 13px;font-size:13.5px;font-weight:700;min-height:38px;transition:.16s;position:relative}
+.tab .dot{width:9px;height:9px;border-radius:50%;background:var(--gc,#7dd3fc);flex:none;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.65),0 2px 5px rgba(0,0,0,.35)}
+.tab .n{font-size:11px;font-weight:700;opacity:.75}
+.tab:hover{background:var(--glass-hover);color:var(--txt)}
+.tab.on{background:var(--glass-hover);color:var(--txt);border-color:var(--glass-line)}
+.tab.on::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:3px;border-radius:99px;background:var(--gc,#7dd3fc)}
+.tab.dragover{outline:2px dashed var(--gold);outline-offset:-2px;color:var(--txt)}
+.shelf-search{position:relative}
+.shelf-search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--txt-dim);pointer-events:none}
+.shelf-search input{border:1px solid var(--glass-line);background:var(--glass);color:var(--txt);
+  min-height:38px;width:190px;padding:7px 14px 7px 37px;font-size:13px;border-radius:999px;outline:none}
+.shelf-search input::placeholder{color:var(--txt-dim)}
+.shelf-search input:focus{border-color:var(--gold)}
+.shelf-body{border-top:1px solid var(--glass-line);margin-top:9px;padding-top:8px;
+  max-height:min(34dvh,320px);overflow-y:auto;scrollbar-width:thin}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--icon) + 34px),1fr));gap:4px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 3px 7px;border-radius:16px;
+  border:1px solid transparent;background:transparent;color:inherit;cursor:grab;text-align:center;transition:.15s;user-select:none}
+.tile:hover{background:var(--glass-hover);transform:translateY(-2px)}
+.tile:active{cursor:grabbing}
+.tile.selected{border-color:var(--gold);background:var(--glass-hover);box-shadow:0 0 0 2px var(--gold)}
+.tile.dragging{opacity:.35}
+.tile .ic{width:var(--icon);height:var(--icon);border-radius:calc(var(--icon)*.27);display:grid;place-items:center;
+  color:#fff;position:relative;font-weight:700;font-size:calc(var(--icon)*.42);line-height:1;
+  box-shadow:0 10px 22px rgba(3,14,30,.42),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -8px 14px rgba(0,0,0,.18)}
+.tile .ic svg{width:56%;height:56%}
+.tile .ic::after{content:"";position:absolute;left:5px;bottom:5px;width:13px;height:13px;border-radius:4px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a2a52' stroke-width='3.4'%3E%3Cpath d='M7 17L17 7M9 7h8v8'/%3E%3C/svg%3E") center/9px no-repeat;
+  box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.tile.no-shortcut .ic::after{display:none}
+.tile .nm{font-size:11.5px;font-weight:600;line-height:1.25;max-width:100%;overflow-wrap:anywhere;
+  text-shadow:0 1px 6px rgba(3,14,30,.45)}
+body[data-theme="light"] .tile .nm{text-shadow:none}
+.empty{grid-column:1/-1;text-align:center;color:var(--txt-dim);font-size:13.5px;padding:26px 8px;font-weight:600}
+.shelf-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:9px;border-top:1px solid var(--glass-line);margin-top:6px}
+.shelf-foot .hint{font-size:12px;font-weight:600;color:var(--txt-dim);flex:1;min-width:180px}
+.sw{width:24px;height:24px;min-height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.65);
+  box-shadow:0 3px 9px rgba(0,0,0,.4);padding:0;transition:.15s}
+.sw:hover{transform:scale(1.15)}
+.sw.on{outline:3px solid var(--gold);outline-offset:2px}
+.shelf-foot input[type=text]{width:130px;min-height:34px;border:1px solid var(--glass-line);border-radius:10px;
+  background:var(--glass);color:var(--txt);padding:6px 11px;font-size:13px;outline:none}
+.shelf-foot input[type=text]:focus{border-color:var(--gold)}
+.move-row{display:none;flex-wrap:wrap;gap:7px;align-items:center;width:100%;font-size:12.5px;font-weight:700;color:var(--txt-dim)}
+.move-row.show{display:flex}
+.move-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--glass-line);background:var(--glass);
+  color:var(--txt);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700;min-height:34px;transition:.15s}
+.move-chip:hover{background:var(--glass-hover)}
+.move-chip svg{width:14px;height:14px}
+</style>
+</head>
+<body data-theme="glass">
+<div class="stage">
+  <div class="toprow">
+    <div class="widgets">
+      <div class="widget clock-w">
+        <svg class="clock-face" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="rgba(255,255,255,.92)"/>
+          <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(10,42,82,.25)" stroke-width="2"/>
+          <g stroke="#0a2a52" stroke-width="3" stroke-linecap="round">
+            <path d="M50 10v7M50 83v7M10 50h7M83 50h7"/>
+          </g>
+          <g id="clockHands" stroke-linecap="round">
+            <line id="hourHand" x1="50" y1="50" x2="50" y2="30" stroke="#0a2a52" stroke-width="5.5"/>
+            <line id="minHand" x1="50" y1="50" x2="50" y2="18" stroke="#0a2a52" stroke-width="3.6"/>
+            <line id="secHand" x1="50" y1="58" x2="50" y2="15" stroke="#d63a33" stroke-width="1.8"/>
+          </g>
+          <circle cx="50" cy="50" r="4" fill="#0b4a33"/>
+        </svg>
+        <div>
+          <div class="clock-time" id="clockTime">--:--</div>
+          <div class="clock-date" id="clockDate"></div>
+        </div>
+      </div>
+      <div class="widget cal-w" id="calendar" aria-label="Calendar"></div>
+      <div class="widget sys-w" aria-label="System meters">
+        <div class="meter"><span>CPU</span><span class="track"><span class="fill cpu" id="cpuFill" style="display:block;width:32%"></span></span><span class="pct" id="cpuPct">32%</span></div>
+        <div class="meter"><span>RAM</span><span class="track"><span class="fill ram" id="ramFill" style="display:block;width:54%"></span></span><span class="pct" id="ramPct">54%</span></div>
+        <div class="sys-note" data-i18n="sysNote">System monitor · preview</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <span class="pill brand-pill">
+        <span class="mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+        </span><b>RDB Desktop Organizer</b>
+      </span>
+      <button class="pill primary" data-act="organize">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/><path d="m16 15 3 3 4-5"/></svg>
+        <span data-i18n="organize">Organize</span>
+      </button>
+      <button class="pill lbl-btn" id="undoBtn" data-act="undo" title="Undo" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        <span data-i18n="undo">Undo</span>
+      </button>
+      <button class="pill lbl-btn" data-act="restore" title="Restore">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        <span data-i18n="restore">Restore</span>
+      </button>
+      <button class="pill lbl-btn" data-act="newgroup" title="New group">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="newGroup">New group</span>
+      </button>
+      <div class="seg" id="previewSeg" role="group" aria-label="Preview">
+        <button data-act="preview" data-mode="before" data-i18n="before">Before</button>
+        <button data-act="preview" data-mode="after" class="on" data-i18n="after">After</button>
+      </div>
+      <div class="seg" id="themeSeg" role="group" aria-label="Theme">
+        <button data-act="theme" data-theme="glass" class="on">RDB Glass</button>
+        <button data-act="theme" data-theme="dark">RDB Dark</button>
+        <button data-act="theme" data-theme="light">RDB Light</button>
+      </div>
+      <div class="seg" role="group" aria-label="Language">
+        <button id="langEn" data-act="lang" data-lang="en" class="on">EN</button>
+        <button id="langBn" data-act="lang" data-lang="bn">বাংলা</button>
+      </div>
+      <a class="pill donate" href="https://rdb-bd.github.io/donate/" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.3.9 4.4 2.4C13.1 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8Z"/></svg>
+        <span data-i18n="donation">Donation</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="meta-line">
+    <span><b id="statApps">0</b> <span data-i18n="statApps">icons</span></span>
+    <span><b id="statGroups">0</b> <span data-i18n="statGroups">groups</span></span>
+    <span data-i18n="safetyShort">No file is ever deleted — Undo brings everything back.</span>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="messy" id="messy">
+    <h2 data-i18n="beforeTitle">Before — scattered desktop</h2>
+    <p data-i18n="beforeText">This is how the desktop looks now. Press Organize and every icon lands in its own group on the shelf.</p>
+    <div class="tiles" id="messyTiles"></div>
+  </div>
+</div>
+<style>
+/* ── Floating glass dock ── */
+.dock-wrap{max-width:100%;transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .3s}
+body.autohide .dock-wrap{transform:translateY(calc(100% - 16px));opacity:.25}
+body.autohide .dock-wrap:hover,body.autohide .dock-wrap:focus-within{transform:translateY(0);opacity:1}
+.dock{display:flex;align-items:flex-end;gap:7px;padding:12px 18px 10px;border-radius:26px;
+  background:var(--dock);border:1px solid var(--glass-line);
+  backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7);
+  box-shadow:0 34px 80px rgba(2,10,26,.6),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.1)}
+.dock-btn{position:relative;border:0;background:transparent;padding:0 2px 9px;display:flex;flex-direction:column;
+  align-items:center;gap:6px;color:#fff;flex:none;text-decoration:none}
+.dock-btn .dic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;color:#fff;
+  box-shadow:0 14px 26px rgba(2,10,26,.5),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 16px rgba(0,0,0,.22);
+  transform-origin:50% 100%;transition:transform .16s ease-out;will-change:transform;
+  -webkit-box-reflect:below 3px linear-gradient(transparent 62%,rgba(255,255,255,.28))}
+body.no-reflect .dock-btn .dic{-webkit-box-reflect:none}
+.dock-btn .dic svg{width:57%;height:57%}
+.dock-btn .dot-ind{width:5px;height:5px;border-radius:99px;background:rgba(255,255,255,.4);transition:.2s}
+body[data-theme="light"] .dock-btn .dot-ind{background:rgba(16,35,60,.35)}
+.dock-btn.running .dot-ind{width:16px;background:#7dd3fc;box-shadow:0 0 9px rgba(125,211,252,.95)}
+.dock-btn .tip{position:absolute;bottom:calc(100% + 14px);left:50%;transform:translate(-50%,4px);white-space:nowrap;
+  background:rgba(6,18,38,.94);color:#fff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:9px;
+  border:1px solid rgba(255,255,255,.2);opacity:0;pointer-events:none;transition:.18s;box-shadow:0 10px 26px rgba(0,0,0,.45);z-index:5}
+.dock-btn:hover .tip,.dock-btn:focus-visible .tip{opacity:1;transform:translate(-50%,0)}
+.dock-sep{width:1px;align-self:stretch;margin:6px 5px 14px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.4),transparent)}
+body[data-theme="light"] .dock-sep{background:linear-gradient(180deg,transparent,rgba(16,35,60,.35),transparent)}
+
+/* ── Sub-dock stack / settings popup ── */
+.popup{position:fixed;left:50%;transform:translate(-50%,16px) scale(.97);z-index:46;
+  bottom:calc(122px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  width:min(560px,calc(100vw - 24px));max-height:min(64dvh,580px);overflow:auto;color:var(--txt);
+  background:var(--shelf);border:1px solid var(--glass-line);border-radius:24px;padding:18px;
+  backdrop-filter:blur(30px) saturate(1.7);-webkit-backdrop-filter:blur(30px) saturate(1.7);
+  box-shadow:0 38px 88px rgba(2,10,26,.66),inset 0 1px 0 rgba(255,255,255,.28);
+  opacity:0;pointer-events:none;transition:.24s cubic-bezier(.2,.9,.3,1.2)}
+.popup.open{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+.popup-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.popup-head .dot{width:13px;height:13px;border-radius:50%;background:var(--gc,#7dd3fc);flex:none;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.65),0 2px 6px rgba(0,0,0,.4)}
+.popup-head h3{margin:0;font-size:17px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.popup-head .count{font-size:11.5px;font-weight:700;color:var(--txt-dim);background:var(--glass-hover);
+  border:1px solid var(--glass-line);border-radius:999px;padding:2px 9px}
+.mini{border:0;background:transparent;color:var(--txt-dim);border-radius:9px;padding:6px;min-height:32px;min-width:32px;display:grid;place-items:center}
+.mini:hover{background:var(--glass-hover);color:var(--txt)}
+.ctl{display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:700;padding:9px 0}
+.ctl>span:first-child{flex:1}
+.ctl .val{color:var(--txt-dim);min-width:42px;text-align:right;font-weight:600}
+input[type=range]{accent-color:#38bdf8;width:140px;min-height:34px}
+.switch{width:52px;height:30px;min-height:30px;border-radius:999px;border:1px solid var(--glass-line);
+  background:var(--glass);position:relative;transition:.2s;padding:0;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.4);transition:.2s}
+.switch[aria-pressed="true"]{background:linear-gradient(145deg,#12a06a,var(--green-deep))}
+.switch[aria-pressed="true"]::after{left:25px}
+.popup .seg{box-shadow:none}
+.popup .safety-text{font-size:12.5px;line-height:1.55;color:var(--txt-dim);padding-top:10px;
+  border-top:1px solid var(--glass-line);margin:8px 0 0}
+
+/* dialog + toast */
+.overlay{position:fixed;inset:0;background:rgba(3,12,28,.55);backdrop-filter:blur(6px);display:none;
+  align-items:center;justify-content:center;padding:18px;z-index:60}
+.overlay.open{display:flex}
+.dialog{background:var(--shelf);color:var(--txt);border:1px solid var(--glass-line);border-radius:22px;
+  max-width:420px;width:100%;padding:24px;backdrop-filter:blur(28px) saturate(1.6);
+  box-shadow:0 38px 88px rgba(2,10,26,.66),inset 0 1px 0 rgba(255,255,255,.28)}
+.dialog h3{margin:0 0 6px;font-size:19px}
+.dialog p{margin:0 0 16px;color:var(--txt-dim);font-size:14px;line-height:1.55}
+.dialog input[type=text]{width:100%;min-height:46px;border:1.5px solid var(--glass-line);border-radius:12px;
+  background:var(--glass);color:var(--txt);padding:10px 14px;font-size:15.5px;margin-bottom:14px;outline:none}
+.dialog input[type=text]:focus{border-color:var(--gold)}
+.dialog .row{display:flex;gap:10px;justify-content:flex-end}
+.toast{position:fixed;left:50%;z-index:70;
+  bottom:calc(126px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,16px);background:linear-gradient(145deg,#12a06a,var(--green-deep));color:#fff;
+  font-weight:700;font-size:14px;padding:12px 22px;border-radius:14px;border:1px solid rgba(255,255,255,.3);
+  box-shadow:0 18px 42px rgba(2,20,14,.5);opacity:0;pointer-events:none;transition:.28s;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1240px){.lbl-btn span{display:none}.lbl-btn{padding:7px 10px}.brand-pill b{display:none}.brand-pill{padding:5px}}
+@media(max-width:900px){
+  .cal-w{display:none}
+  .controls{justify-content:flex-start}
+  .shelf-body{max-height:30dvh}
+}
+@media(max-width:640px){
+  :root{--icon:44px}
+  .stage{padding:10px 12px 30px;gap:9px}
+  .toprow{gap:9px}
+  .widgets{gap:8px;flex-wrap:nowrap;width:100%}
+  .widget{padding:9px 12px;border-radius:16px}
+  .clock-w{gap:10px;flex:1;min-width:0}
+  .clock-face{width:46px;height:46px}
+  .clock-time{font-size:21px}
+  .clock-date{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sys-w{min-width:128px;gap:7px}
+  .sys-note{display:none}
+  .controls{gap:5px}
+  .brand-pill{display:none}
+  #themeSeg button{font-size:11px;padding:6px 8px}
+  .pill{padding:6px 10px;font-size:12.5px;min-height:34px}
+  .pill.primary{padding:7px 14px;font-size:13px}
+  .seg button{padding:6px 9px;min-height:34px;font-size:12px}
+  .meta-line{font-size:11px}
+  .shelf{padding:9px 10px 7px;border-radius:20px}
+  .shelf-top{flex-wrap:wrap;gap:6px}
+  .tabs{flex-wrap:wrap;gap:2px;min-width:0}
+  .tab{padding:6px 8px;font-size:11.5px;min-height:32px;gap:4px}
+  .tab .dot{width:7px;height:7px}
+  .tab .n{display:none}
+  .shelf-search{flex:1 1 100%}
+  .shelf-search input{width:100%;min-height:32px;padding:5px 8px 5px 30px;font-size:12px}
+  .shelf-search svg{left:10px}
+  .shelf-body{max-height:16dvh;margin-top:6px;padding-top:5px}
+  .shelf-foot{padding-top:6px;margin-top:4px}
+  .shelf-foot .hint{display:none}
+  .tile{padding:6px 2px 5px;gap:4px}
+  .tile .nm{font-size:10.5px}
+  .dock{gap:2px;padding:8px 8px 7px;border-radius:20px}
+  .dock-btn{padding:0 1px 7px;gap:4px}
+  .dock-btn .dic{width:31px;height:31px;border-radius:10px}
+  .dock-btn .tip{display:none}
+  .dock-sep{margin:3px 1px 10px}
+  .popup{bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  input[type=range]{width:110px}
+}
+</style>
+
+<!-- Shelf + floating dock -->
+<div class="cluster">
+  <section class="shelf" id="shelf" aria-label="Shelf"></section>
+  <div class="dock-wrap">
+    <nav class="dock" id="dock" aria-label="Dock"></nav>
+  </div>
+</div>
+
+<div class="popup" id="popup" role="dialog" aria-modal="false"></div>
+
+<div class="overlay" id="overlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h3 id="dlgTitle" data-i18n="dlgTitle">Create a new group</h3>
+    <p data-i18n="dlgText">Give it a name — for example Work, Games or Documents. Then drag icons into it.</p>
+    <input type="text" id="groupName" maxlength="28" data-i18n-ph="dlgPh" placeholder="Group name">
+    <div class="row">
+      <button class="pill" data-act="dlg-cancel" data-i18n="cancel">Cancel</button>
+      <button class="pill primary" data-act="dlg-create" data-i18n="create">Create group</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* ── Data: the desktop from the screenshot, grouped ── */
+var GLYPHS = {
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/>',
+  play:'<path d="M7 4.5v15l13-7.5-13-7.5Z"/>',
+  bolt:'<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>',
+  plane:'<path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+  keyboard:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14.5h10"/>',
+  check:'<path d="m4.5 12.5 5 5 10-11"/>',
+  layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
+  note:'<path d="M6 2.5h9L19 6v15.5H6v-19Z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
+  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
+  doc:'<path d="M6 2.5h8L19 7v14.5H6v-19Z"/><path d="M14 2.5V7h5M9 13h6M9 17h6"/>',
+  download:'<path d="M12 3v11m0 0 4.5-4.5M12 14 7.5 9.5M4 19.5h16"/>',
+  monitor:'<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/>',
+  recycle:'<path d="M20 12a8 8 0 0 1-13.6 5.7M4 12a8 8 0 0 1 13.6-5.7"/><path d="M18.5 2.8v4h-4M5.5 21.2v-4h4"/>',
+  cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3.2"/>',
+  cone:'<path d="M12 3 5.5 18h13L12 3Z"/><path d="M8.6 12.5h6.8M7.2 15.8h9.6"/>',
+  chat:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z"/>',
+  wrench:'<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/>',
+  shield:'<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4.5"/>',
+  grid:'<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.8"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.8"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+  gear:'<circle cx="12" cy="12" r="3.4"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+  heart:'<path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.3.9 4.4 2.4C13.1 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8Z"/>',
+  star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z"/>',
+  close:'<path d="M6 6l12 12M18 6L6 18"/>'
+};
+function glyphSvg(name){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(GLYPHS[name]||GLYPHS.globe)+'</svg>';
+}
+var ORIGINAL = {
+  groups:[
+    {id:"browsers", name:"Browsers", bn:"ব্রাউজার", color:"#2b7de0", c1:"#4da3ff", c2:"#1559b8", icon:"globe"},
+    {id:"media",    name:"Media",    bn:"মিডিয়া",   color:"#e8710a", c1:"#ffa53d", c2:"#d95d00", icon:"play"},
+    {id:"chat",     name:"Chat",     bn:"চ্যাট",    color:"#14a085", c1:"#2bd9a9", c2:"#0b7a63", icon:"chat"},
+    {id:"tools",    name:"Tools",    bn:"টুলস",     color:"#8a5cf6", c1:"#b18cff", c2:"#6d3fd4", icon:"wrench"},
+    {id:"rdb",      name:"RDB",      bn:"RDB",      color:"#12a06a", c1:"#17b57c", c2:"#0b4a33", icon:"shield"},
+    {id:"system",   name:"System",   bn:"সিস্টেম",  color:"#5b7a99", c1:"#7d9cbd", c2:"#3d5a78", icon:"monitor"}
+  ],
+  apps:[
+    {name:"Microsoft Edge", group:"browsers", c1:"#2bb3a3", c2:"#1464c8", icon:"globe"},
+    {name:"Google Chrome",  group:"browsers", c1:"#f4b400", c2:"#db4437", icon:"globe", fav:true},
+    {name:"Brave",          group:"browsers", c1:"#fb542b", c2:"#c22e0e", icon:"bolt", fav:true},
+    {name:"Firefox",        group:"browsers", c1:"#ff9500", c2:"#e22865", icon:"globe"},
+    {name:"msk - Chrome",   group:"browsers", c1:"#34a853", c2:"#1a73e8", icon:"globe"},
+    {name:"VLC media player", group:"media",  c1:"#ff8a1e", c2:"#d95d00", icon:"cone", fav:true},
+    {name:"Winamp",         group:"media",    c1:"#f5c518", c2:"#8a6d00", icon:"bolt"},
+    {name:"Telegram Desktop", group:"chat",   c1:"#37aee2", c2:"#1e96c8", icon:"plane", fav:true},
+    {name:"WhatsApp",       group:"chat",     c1:"#25d366", c2:"#128c7e", icon:"phone", fav:true},
+    {name:"Avro Keyboard",  group:"tools",    c1:"#e2543e", c2:"#a8321f", icon:"keyboard", letter:"অ"},
+    {name:"Avro Spell Checker", group:"tools",c1:"#2f7fe0", c2:"#1b4f9c", icon:"check"},
+    {name:"BlueStacks 5",   group:"tools",    c1:"#3ec6e0", c2:"#2b6cb0", icon:"layers"},
+    {name:"BlueStacks Manager", group:"tools",c1:"#57b93c", c2:"#2e7d32", icon:"layers"},
+    {name:"Antigravity",    group:"tools",    c1:"#ff7eb6", c2:"#5b5bd6", icon:"bolt"},
+    {name:"Windhawk",       group:"tools",    c1:"#4a5160", c2:"#14171d", icon:"eye"},
+    {name:"Note from ChatGPT", group:"tools", c1:"#f2f2f2", c2:"#b9c6cc", icon:"note", dark:true},
+    {name:"RDB Scanner",    group:"rdb",      c1:"#12a06a", c2:"#0b4a33", icon:"scan", fav:true},
+    {name:"RDB PDF Viewer", group:"rdb",      c1:"#12a06a", c2:"#083826", icon:"doc", fav:true},
+    {name:"Mister Download Manager", group:"rdb", c1:"#17b5a3", c2:"#0b4a33", icon:"download"},
+    {name:"This PC",        group:"system",   c1:"#4fc3f7", c2:"#1565c0", icon:"monitor", plain:true},
+    {name:"Recycle Bin",    group:"system",   c1:"#eceff1", c2:"#90a4ae", icon:"recycle", plain:true, dark:true},
+    {name:"AMD Ryzen Master", group:"system", c1:"#4a4a4a", c2:"#0d0d0d", icon:"cpu"},
+    {name:"NVIDIA App",     group:"system",   c1:"#8fd40a", c2:"#3d5c00", icon:"eye"}
+  ]
+};
+var PALETTE = ["#12a06a","#2b7de0","#e8710a","#d63a33","#8a5cf6","#14a085","#d9a521","#5b7a99","#e04a8a","#0e9bb5"];
+
+var I18N = {
+  en:{searchPh:"Search apps…",organize:"Organize",undo:"Undo",restore:"Restore",newGroup:"New group",
+    donation:"Donation",before:"Before",after:"After",favorites:"Favorites",
+    safety:"Safe by design: no file is ever deleted or moved on disk — only icons are arranged, and Undo brings everything back.",
+    safetyShort:"No file is ever deleted — Undo brings everything back.",
+    sysNote:"System monitor · preview",
+    statApps:"icons",statGroups:"groups",
+    hint:"Drag an icon onto a tab — or tap an icon, then choose where it goes.",
+    beforeTitle:"Before — scattered desktop",
+    beforeText:"This is how the desktop looks now. Press Organize and every icon lands in its own group on the shelf.",
+    dlgTitle:"Create a new group",dlgText:"Give it a name — for example Work, Games or Documents. Then drag icons into it.",
+    dlgPh:"Group name",cancel:"Cancel",create:"Create group",empty:"Drop icons here",
+    organized:"Desktop organized — every icon is in its group.",undone:"Undone — back to the previous layout.",
+    restored:"Original layout restored.",moved:"moved",groupMade:"group created — drag icons into it.",
+    colorSet:"Group colour updated.",renamed:"Group renamed.",noResults:"No icon matches your search.",
+    nameFirst:"Please write a group name first.",selected:"selected — now choose the destination.",
+    start:"Desktop",search:"Search",settings:"Settings",moveTo:"Move to:",
+    iconSize:"Icon size",autohide:"Auto-hide dock",reflection:"Icon reflection",theme:"Theme",
+    favorite:"Favorite",unfavorite:"Remove favorite",favAdded:"added to Favorites.",favRemoved:"removed from Favorites.",
+    groupSettings:"Group colour & name",close:"Close",results:"Search results"},
+  bn:{searchPh:"অ্যাপ খুঁজুন…",organize:"সাজিয়ে দাও",undo:"আগের অবস্থা",restore:"রিস্টোর",newGroup:"নতুন গ্রুপ",
+    donation:"Donation",before:"আগে",after:"পরে",favorites:"পছন্দের",
+    safety:"সম্পূর্ণ নিরাপদ: কোনো ফাইল কখনো ডিলিট বা ডিস্কে সরানো হয় না — শুধু আইকন সাজানো হয়, আর Undo দিলেই আগের অবস্থায় ফিরে যাবে।",
+    safetyShort:"কোনো ফাইল কখনো ডিলিট হয় না — Undo দিলেই আগের অবস্থা ফিরবে।",
+    sysNote:"সিস্টেম মনিটর · প্রিভিউ",
+    statApps:"টি আইকন",statGroups:"টি গ্রুপ",
+    hint:"আইকন ড্র্যাগ করে ট্যাবের উপর ছাড়ুন — অথবা আইকনে ট্যাপ করে গন্তব্য বেছে নিন।",
+    beforeTitle:"আগে — ছড়ানো ডেস্কটপ",
+    beforeText:"ডেস্কটপ এখন এমন দেখাচ্ছে। “সাজিয়ে দাও” চাপলেই প্রতিটি আইকন শেল্ফে নিজের গ্রুপে চলে যাবে।",
+    dlgTitle:"নতুন গ্রুপ তৈরি করুন",dlgText:"একটি নাম দিন — যেমন কাজ, গেমস বা ডকুমেন্টস। তারপর আইকন ড্র্যাগ করে এতে রাখুন।",
+    dlgPh:"গ্রুপের নাম",cancel:"বাতিল",create:"গ্রুপ তৈরি করুন",empty:"এখানে আইকন ছাড়ুন",
+    organized:"ডেস্কটপ সাজানো হয়েছে — প্রতিটি আইকন নিজের গ্রুপে।",undone:"আগের অবস্থায় ফিরে গেছে।",
+    restored:"মূল সাজানো অবস্থা ফিরে এসেছে।",moved:"সরানো হয়েছে",groupMade:"গ্রুপ তৈরি হয়েছে — আইকন ড্র্যাগ করে রাখুন।",
+    colorSet:"গ্রুপের রঙ বদলানো হয়েছে।",renamed:"গ্রুপের নাম বদলানো হয়েছে।",noResults:"আপনার খোঁজের সঙ্গে কোনো আইকন মিললো না।",
+    nameFirst:"আগে গ্রুপের নাম লিখুন।",selected:"বেছে নেওয়া হয়েছে — এখন গন্তব্য বেছে নিন।",
+    start:"ডেস্কটপ",search:"খুঁজুন",settings:"সেটিংস",moveTo:"সরান:",
+    iconSize:"আইকনের আকার",autohide:"ডক অটো-হাইড",reflection:"আইকনের প্রতিফলন",theme:"থিম",
+    favorite:"পছন্দের",unfavorite:"পছন্দ থেকে সরান",favAdded:"পছন্দের তালিকায় যোগ হয়েছে।",favRemoved:"পছন্দের তালিকা থেকে সরানো হয়েছে।",
+    groupSettings:"গ্রুপের রঙ ও নাম",close:"বন্ধ করুন",results:"খোঁজার ফলাফল"}
+};
+
+var lang = "en";
+var state = JSON.parse(JSON.stringify(ORIGINAL));
+var undoStack = [];
+var query = "";
+var mode = "after";
+var activeTab = "favorites";
+var selectedApp = null;
+var popupGroup = null;       /* group id, or "settings" */
+var popupSelected = null;
+var theme = "glass";
+var autohide = false, reflection = true;
+var iconSize = 56;
+
+var shelf = document.getElementById("shelf");
+var messy = document.getElementById("messy");
+var dock = document.getElementById("dock");
+var popup = document.getElementById("popup");
+var toastEl = document.getElementById("toast");
+var toastTimer = null;
+
+function t(k){ return I18N[lang][k] || k; }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function groupName(g){ return lang==="bn" && g.bn ? g.bn : g.name; }
+function findGroup(id){ return state.groups.filter(function(g){return g.id===id;})[0]; }
+function toast(msg){
+  toastEl.textContent = msg; toastEl.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 3200);
+}
+function snapshot(){ undoStack.push(JSON.stringify(state)); if(undoStack.length>40) undoStack.shift(); syncUndo(); }
+function syncUndo(){ document.getElementById("undoBtn").disabled = undoStack.length===0; }
+
+function tileHtml(app, idx, selected){
+  var inner = app.letter ? esc(app.letter) : glyphSvg(app.icon);
+  var style = "background:linear-gradient(150deg,"+app.c1+","+app.c2+")"+(app.dark?";color:#37474f":"");
+  return '<button type="button" class="tile'+(app.plain?" no-shortcut":"")+(selected?" selected":"")+
+    '" draggable="true" data-tile="'+idx+'" aria-label="'+esc(app.name)+'">'+
+    '<span class="ic" style="'+style+'">'+inner+'</span>'+
+    '<span class="nm">'+esc(app.name)+'</span></button>';
+}
+function moveRowHtml(selIdx, currentGroup){
+  if(selIdx===null || !state.apps[selIdx]) return "";
+  var app = state.apps[selIdx];
+  var chips = state.groups.filter(function(x){return x.id!==currentGroup;}).map(function(x){
+    return '<button class="move-chip" data-act="move-chip" data-group="'+x.id+'">'+esc(groupName(x))+'</button>';
+  }).join("");
+  var favChip = '<button class="move-chip" data-act="fav-toggle">'+glyphSvg("star")+
+    esc(app.fav ? t("unfavorite") : t("favorite"))+'</button>';
+  return '<div class="move-row show"><span>'+esc(app.name)+' · '+esc(t("moveTo"))+'</span>'+chips+favChip+'</div>';
+}
+</script>
+<script>
+"use strict";
+function shelfItems(){
+  var items = [];
+  state.apps.forEach(function(app,i){
+    if(query){
+      if(app.name.toLowerCase().indexOf(query)!==-1) items.push(i);
+    }else if(activeTab==="favorites"){
+      if(app.fav) items.push(i);
+    }else if(app.group===activeTab) items.push(i);
+  });
+  return items;
+}
+function renderShelf(){
+  var tabs = [{id:"favorites", name:t("favorites"), color:"#f0bc55",
+               n:state.apps.filter(function(a){return a.fav;}).length}];
+  state.groups.forEach(function(g){
+    tabs.push({id:g.id, name:groupName(g), color:g.color,
+               n:state.apps.filter(function(a){return a.group===g.id;}).length});
+  });
+  var tabsHtml = tabs.map(function(tb){
+    return '<button type="button" class="tab'+(activeTab===tb.id && !query?" on":"")+'" data-act="tab" data-group="'+tb.id+
+      '" style="--gc:'+tb.color+'"><span class="dot"></span>'+esc(tb.name)+'<span class="n">'+tb.n+'</span></button>';
+  }).join("");
+  var items = shelfItems();
+  var tilesHtml = items.length
+    ? items.map(function(i){ return tileHtml(state.apps[i], i, selectedApp===i); }).join("")
+    : '<div class="empty">'+esc(query ? t("noResults") : t("empty"))+'</div>';
+  var g = findGroup(activeTab);
+  var foot = "";
+  if(g && !query){
+    foot = PALETTE.map(function(c){
+      return '<button class="sw'+(g.color===c?" on":"")+'" data-act="swatch" data-color="'+c+
+        '" style="background:'+c+'" aria-label="colour '+c+'"></button>';
+    }).join("") +
+    '<input type="text" id="renameInput" value="'+esc(g.name)+'" maxlength="28" aria-label="'+esc(t("groupSettings"))+'">';
+  }
+  shelf.innerHTML =
+    '<div class="shelf-top"><div class="tabs" role="tablist">'+tabsHtml+'</div>'+
+    '<label class="shelf-search">'+
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>'+
+      '<input id="search" type="search" placeholder="'+esc(t("searchPh"))+'" value="'+esc(query)+'">'+
+    '</label></div>'+
+    '<div class="shelf-body"><div class="tiles">'+tilesHtml+'</div></div>'+
+    '<div class="shelf-foot"><span class="hint">'+esc(query ? t("results")+" · "+items.length : t("hint"))+'</span>'+foot+
+    moveRowHtml(selectedApp, selectedApp!==null && state.apps[selectedApp] ? state.apps[selectedApp].group : activeTab)+
+    '</div>';
+  var s = document.getElementById("search");
+  s.addEventListener("input", function(e){
+    query = e.target.value.trim().toLowerCase();
+    var pos = e.target.selectionStart;
+    renderShelf();
+    var s2 = document.getElementById("search");
+    s2.focus(); try{ s2.setSelectionRange(pos,pos); }catch(err){}
+  });
+}
+
+function dockBtn(act, extra, label, c1, c2, icon, running){
+  return '<button type="button" class="dock-btn'+(running?" running":"")+'" data-act="'+act+'" '+extra+
+    ' aria-label="'+esc(label)+'"><span class="tip">'+esc(label)+'</span>'+
+    '<span class="dic" style="background:linear-gradient(150deg,'+c1+','+c2+')">'+glyphSvg(icon)+'</span>'+
+    '<span class="dot-ind"></span></button>';
+}
+function renderDock(){
+  var html = dockBtn("dock-start","",t("start"),"#38bdf8","#1559b8","grid", mode==="after" && activeTab==="favorites");
+  html += '<span class="dock-sep"></span>';
+  html += state.groups.map(function(g){
+    return dockBtn("dock-group",'data-group="'+g.id+'"',groupName(g),g.c1||g.color,g.c2||g.color,g.icon||"layers",
+      popupGroup===g.id || activeTab===g.id);
+  }).join("");
+  html += '<span class="dock-sep"></span>';
+  html += dockBtn("dock-search","",t("search"),"#5b7a99","#2c4258","search",!!query);
+  html += dockBtn("dock-settings","",t("settings"),"#8a5cf6","#4c2a9e","gear",popupGroup==="settings");
+  html += '<a class="dock-btn" href="https://rdb-bd.github.io/donate/" target="_blank" rel="noopener" aria-label="'+esc(t("donation"))+'">'+
+    '<span class="tip">'+esc(t("donation"))+'</span>'+
+    '<span class="dic" style="background:linear-gradient(150deg,#f0564b,#b9231c)">'+glyphSvg("heart")+'</span>'+
+    '<span class="dot-ind"></span></a>';
+  dock.innerHTML = html;
+}
+
+function renderPopup(){
+  if(!popupGroup){ popup.classList.remove("open"); popup.innerHTML=""; return; }
+  if(popupGroup==="settings"){
+    popup.style.setProperty("--gc","#8a5cf6");
+    popup.innerHTML =
+      '<div class="popup-head"><span class="dot"></span><h3>'+esc(t("settings"))+'</h3>'+
+      '<button class="mini" data-act="popup-close" aria-label="'+esc(t("close"))+'">'+
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">'+GLYPHS.close+'</svg></button></div>'+
+      '<div class="ctl"><span>'+esc(t("theme"))+'</span><div class="seg">'+
+      [["glass","RDB Glass"],["dark","RDB Dark"],["light","RDB Light"]].map(function(th){
+        return '<button data-act="theme" data-theme="'+th[0]+'" class="'+(theme===th[0]?"on":"")+'">'+th[1]+'</button>';
+      }).join("")+'</div></div>'+
+      '<label class="ctl"><span>'+esc(t("iconSize"))+'</span>'+
+      '<input type="range" id="iconSize" min="44" max="76" step="2" value="'+iconSize+'"><span class="val" id="iconSizeVal">'+iconSize+'px</span></label>'+
+      '<div class="ctl"><span>'+esc(t("autohide"))+'</span>'+
+      '<button class="switch" data-act="autohide" aria-pressed="'+autohide+'" aria-label="'+esc(t("autohide"))+'"></button></div>'+
+      '<div class="ctl"><span>'+esc(t("reflection"))+'</span>'+
+      '<button class="switch" data-act="reflection" aria-pressed="'+reflection+'" aria-label="'+esc(t("reflection"))+'"></button></div>'+
+      '<p class="safety-text">'+esc(t("safety"))+'</p>';
+    popup.classList.add("open");
+    return;
+  }
+  var g = findGroup(popupGroup);
+  if(!g){ popupGroup=null; renderPopup(); return; }
+  popup.style.setProperty("--gc", g.color);
+  var items = [];
+  state.apps.forEach(function(app,i){ if(app.group===g.id) items.push(i); });
+  popup.innerHTML =
+    '<div class="popup-head"><span class="dot"></span><h3>'+esc(groupName(g))+'</h3>'+
+    '<span class="count">'+items.length+'</span>'+
+    '<button class="mini" data-act="popup-close" aria-label="'+esc(t("close"))+'">'+
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">'+GLYPHS.close+'</svg></button></div>'+
+    '<div class="tiles">'+(items.length
+      ? items.map(function(i){ return tileHtml(state.apps[i], i, popupSelected===i); }).join("")
+      : '<div class="empty">'+esc(t("empty"))+'</div>')+'</div>'+
+    moveRowHtml(popupSelected, g.id);
+  popup.classList.add("open");
+}
+
+function render(){
+  document.getElementById("statApps").textContent = state.apps.length;
+  document.getElementById("statGroups").textContent = state.groups.length;
+  var order = state.apps.map(function(a,i){return i;}).sort(function(a,b){ return ((a*7)%23)-((b*7)%23); });
+  document.getElementById("messyTiles").innerHTML = order.map(function(i){
+    return tileHtml(state.apps[i], i, false);
+  }).join("");
+  messy.classList.toggle("show", mode==="before");
+  document.body.classList.toggle("before-mode", mode==="before");
+  renderShelf();
+  renderDock();
+  renderPopup();
+}
+
+function moveApp(idx, groupId){
+  var app = state.apps[idx];
+  if(!app || app.group===groupId){ selectedApp=null; popupSelected=null; render(); return; }
+  snapshot();
+  app.group = groupId;
+  selectedApp = null; popupSelected = null;
+  if(popupGroup && popupGroup!=="settings") popupGroup = groupId;
+  activeTab = groupId;
+  var g = findGroup(groupId);
+  render();
+  toast(app.name+" → "+(g?groupName(g):groupId)+" · "+t("moved"));
+}
+function setMode(m){
+  mode = m;
+  document.querySelectorAll("#previewSeg button").forEach(function(b){
+    b.classList.toggle("on", b.getAttribute("data-mode")===m);
+  });
+  render();
+}
+function setTheme(th){
+  theme = th;
+  document.body.setAttribute("data-theme", th);
+  document.querySelectorAll("#themeSeg button").forEach(function(b){
+    b.classList.toggle("on", b.getAttribute("data-theme")===th);
+  });
+  render();
+}
+function openPopup(id){
+  popupGroup = (popupGroup===id) ? null : id;
+  popupSelected = null;
+  render();
+}
+function closePopup(){ if(popupGroup){ popupGroup=null; popupSelected=null; render(); } }
+</script>
+<script>
+"use strict";
+/* ── Click handling (delegated) ── */
+document.addEventListener("click", function(e){
+  var tile = e.target.closest("[data-tile]");
+  var actEl = e.target.closest("[data-act]");
+  if(tile && !actEl){
+    var idx = parseInt(tile.getAttribute("data-tile"),10);
+    if(mode==="before") return;
+    if(tile.closest("#popup")){
+      popupSelected = (popupSelected===idx) ? null : idx;
+      render();
+    }else{
+      selectedApp = (selectedApp===idx) ? null : idx;
+      render();
+      if(selectedApp!==null) toast(state.apps[idx].name+" — "+t("selected"));
+    }
+    return;
+  }
+  if(!actEl){
+    if(popupGroup && !e.target.closest("#popup") && !e.target.closest("#dock")) closePopup();
+    return;
+  }
+  var act = actEl.getAttribute("data-act");
+  if(act==="organize"){
+    snapshot();
+    var rank = {};
+    state.groups.forEach(function(g,i){ rank[g.id]=i; });
+    state.apps.sort(function(a,b){
+      if(rank[a.group]!==rank[b.group]) return rank[a.group]-rank[b.group];
+      return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1;
+    });
+    selectedApp = null; popupGroup = null; query = "";
+    setMode("after");
+    shelf.classList.remove("pulse"); void shelf.offsetWidth; shelf.classList.add("pulse");
+    toast(t("organized"));
+  }
+  else if(act==="undo"){
+    if(!undoStack.length) return;
+    state = JSON.parse(undoStack.pop());
+    selectedApp = null; popupSelected = null;
+    if(popupGroup && popupGroup!=="settings" && !findGroup(popupGroup)) popupGroup = null;
+    if(activeTab!=="favorites" && !findGroup(activeTab)) activeTab = "favorites";
+    syncUndo(); render(); toast(t("undone"));
+  }
+  else if(act==="restore"){
+    snapshot();
+    state = JSON.parse(JSON.stringify(ORIGINAL));
+    selectedApp = null; popupGroup = null; popupSelected = null; query = ""; activeTab = "favorites";
+    setMode("after"); toast(t("restored"));
+  }
+  else if(act==="newgroup"){
+    document.getElementById("overlay").classList.add("open");
+    var inp = document.getElementById("groupName"); inp.value = "";
+    setTimeout(function(){ inp.focus(); }, 60);
+  }
+  else if(act==="dlg-cancel"){ document.getElementById("overlay").classList.remove("open"); }
+  else if(act==="dlg-create"){ createGroup(); }
+  else if(act==="preview"){ setMode(actEl.getAttribute("data-mode")); }
+  else if(act==="theme"){ setTheme(actEl.getAttribute("data-theme")); }
+  else if(act==="lang"){ lang = actEl.getAttribute("data-lang"); applyLang(); }
+  else if(act==="tab"){
+    activeTab = actEl.getAttribute("data-group");
+    query = ""; selectedApp = null;
+    render();
+  }
+  else if(act==="dock-group"){
+    var gid = actEl.getAttribute("data-group");
+    activeTab = gid; query = "";
+    openPopup(gid);
+  }
+  else if(act==="dock-settings"){ openPopup("settings"); }
+  else if(act==="dock-start"){
+    closePopup(); selectedApp = null; query = ""; activeTab = "favorites";
+    setMode("after");
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  else if(act==="dock-search"){
+    closePopup(); setMode("after");
+    setTimeout(function(){ var s=document.getElementById("search"); if(s) s.focus(); }, 80);
+  }
+  else if(act==="popup-close"){ closePopup(); }
+  else if(act==="swatch"){
+    var g = findGroup(activeTab); if(!g) return;
+    snapshot();
+    g.color = actEl.getAttribute("data-color");
+    g.c1 = g.color; g.c2 = g.color;
+    render(); toast(t("colorSet"));
+  }
+  else if(act==="move-chip"){
+    var sel = popupSelected!==null ? popupSelected : selectedApp;
+    if(sel!==null) moveApp(sel, actEl.getAttribute("data-group"));
+  }
+  else if(act==="fav-toggle"){
+    var sel2 = popupSelected!==null ? popupSelected : selectedApp;
+    if(sel2===null || !state.apps[sel2]) return;
+    snapshot();
+    state.apps[sel2].fav = !state.apps[sel2].fav;
+    var nm = state.apps[sel2].name, nowFav = state.apps[sel2].fav;
+    render();
+    toast(nm+" — "+(nowFav ? t("favAdded") : t("favRemoved")));
+  }
+  else if(act==="autohide"){
+    autohide = !autohide;
+    document.body.classList.toggle("autohide", autohide);
+    render();
+  }
+  else if(act==="reflection"){
+    reflection = !reflection;
+    document.body.classList.toggle("no-reflect", !reflection);
+    render();
+  }
+});
+
+function createGroup(){
+  var inp = document.getElementById("groupName");
+  var name = inp.value.trim();
+  if(!name){ toast(t("nameFirst")); inp.focus(); return; }
+  snapshot();
+  var id = "g"+Date.now();
+  var color = PALETTE[state.groups.length % PALETTE.length];
+  state.groups.push({id:id, name:name, bn:name, color:color, c1:color, c2:color, icon:"layers"});
+  document.getElementById("overlay").classList.remove("open");
+  activeTab = id; query = "";
+  setMode("after");
+  toast(name+" — "+t("groupMade"));
+}
+document.getElementById("groupName").addEventListener("keydown",function(e){
+  if(e.key==="Enter") createGroup();
+});
+document.getElementById("overlay").addEventListener("click",function(e){
+  if(e.target===this) this.classList.remove("open");
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){ closePopup(); document.getElementById("overlay").classList.remove("open"); }
+});
+
+/* ── Drag & drop: tile onto a shelf tab (or the shelf body) ── */
+document.addEventListener("dragstart",function(e){
+  var tile = e.target.closest("[data-tile]");
+  if(!tile) return;
+  tile.classList.add("dragging");
+  e.dataTransfer.setData("text/plain", tile.getAttribute("data-tile"));
+  e.dataTransfer.effectAllowed = "move";
+});
+document.addEventListener("dragend",function(e){
+  var tile = e.target.closest("[data-tile]");
+  if(tile) tile.classList.remove("dragging");
+  document.querySelectorAll(".tab.dragover").forEach(function(x){ x.classList.remove("dragover"); });
+});
+document.addEventListener("dragover",function(e){
+  var tab = e.target.closest(".tab");
+  document.querySelectorAll(".tab.dragover").forEach(function(x){ if(x!==tab) x.classList.remove("dragover"); });
+  if(tab && tab.getAttribute("data-group")!=="favorites"){ e.preventDefault(); tab.classList.add("dragover"); }
+});
+document.addEventListener("drop",function(e){
+  var tab = e.target.closest(".tab");
+  if(!tab) return;
+  e.preventDefault(); tab.classList.remove("dragover");
+  var gid = tab.getAttribute("data-group");
+  var idx = parseInt(e.dataTransfer.getData("text/plain"),10);
+  if(gid!=="favorites" && !isNaN(idx)) moveApp(idx, gid);
+});
+
+/* ── Sliders + rename (delegated) ── */
+document.addEventListener("input",function(e){
+  if(e.target.id==="iconSize"){
+    iconSize = parseInt(e.target.value,10);
+    document.documentElement.style.setProperty("--icon", iconSize+"px");
+    var v = document.getElementById("iconSizeVal"); if(v) v.textContent = iconSize+"px";
+  }
+});
+document.addEventListener("change",function(e){
+  if(e.target.id==="renameInput"){
+    var g = findGroup(activeTab); if(!g) return;
+    var v = e.target.value.trim(); if(!v){ render(); return; }
+    snapshot();
+    g.name = v; g.bn = v;
+    render(); toast(t("renamed"));
+  }
+});
+
+/* ── Dock magnification (hover) ── */
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(!reduceMotion){
+  dock.addEventListener("mousemove",function(e){
+    dock.querySelectorAll(".dock-btn .dic").forEach(function(ic){
+      var r = ic.getBoundingClientRect();
+      var center = r.left + r.width/2;
+      var d = Math.abs(e.clientX - center);
+      var s = 1 + 0.45 * Math.exp(-(d*d)/(2*64*64));
+      ic.style.transform = "translateY("+(-(s-1)*18)+"px) scale("+s.toFixed(3)+")";
+    });
+  });
+  dock.addEventListener("mouseleave",function(){
+    dock.querySelectorAll(".dock-btn .dic").forEach(function(ic){ ic.style.transform = ""; });
+  });
+}
+
+/* ── Widgets: live clock, calendar, system meters ── */
+function pad(n){ return (n<10?"0":"")+n; }
+function tickClock(){
+  var now = new Date();
+  var h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+  var h12 = h % 12; if(h12===0) h12 = 12;
+  document.getElementById("clockTime").textContent = h12+":"+pad(m)+(h>=12?" PM":" AM");
+  document.getElementById("clockDate").textContent =
+    now.toLocaleDateString(lang==="bn" ? "bn-BD" : "en-GB",
+      {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+  document.getElementById("hourHand").setAttribute("transform","rotate("+((h%12)*30 + m*0.5)+" 50 50)");
+  document.getElementById("minHand").setAttribute("transform","rotate("+(m*6 + s*0.1)+" 50 50)");
+  document.getElementById("secHand").setAttribute("transform","rotate("+(s*6)+" 50 50)");
+}
+function buildCalendar(){
+  var now = new Date(), y = now.getFullYear(), mo = now.getMonth(), today = now.getDate();
+  var first = new Date(y, mo, 1).getDay();
+  var days = new Date(y, mo+1, 0).getDate();
+  var loc = lang==="bn" ? "bn-BD" : "en-GB";
+  var html = '<div class="cal-head"><b>'+esc(now.toLocaleDateString(loc,{month:"long"}))+'</b><span>'+y+'</span></div><div class="cal-grid">';
+  ["Su","Mo","Tu","We","Th","Fr","Sa"].forEach(function(d){ html += '<span class="dow">'+d+'</span>'; });
+  for(var i=0;i<first;i++) html += '<span></span>';
+  for(var d=1; d<=days; d++) html += '<span class="day'+(d===today?" today":"")+'">'+d+'</span>';
+  html += '</div>';
+  document.getElementById("calendar").innerHTML = html;
+}
+var cpuVal = 32, ramVal = 54;
+function tickMeters(){
+  cpuVal = Math.max(14, Math.min(78, cpuVal + Math.round((Math.random()-0.5)*22)));
+  ramVal = Math.max(38, Math.min(82, ramVal + Math.round((Math.random()-0.5)*10)));
+  document.getElementById("cpuFill").style.width = cpuVal+"%";
+  document.getElementById("cpuPct").textContent = cpuVal+"%";
+  document.getElementById("ramFill").style.width = ramVal+"%";
+  document.getElementById("ramPct").textContent = ramVal+"%";
+}
+
+/* ── Language ── */
+function applyLang(){
+  document.documentElement.lang = lang==="bn" ? "bn" : "en";
+  document.querySelectorAll("[data-i18n]").forEach(function(el){ el.textContent = t(el.getAttribute("data-i18n")); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function(el){ el.placeholder = t(el.getAttribute("data-i18n-ph")); });
+  document.getElementById("langEn").classList.toggle("on", lang==="en");
+  document.getElementById("langBn").classList.toggle("on", lang==="bn");
+  tickClock(); buildCalendar();
+  render();
+}
+
+applyLang();
+syncUndo();
+tickClock(); buildCalendar(); tickMeters();
+setInterval(tickClock, 1000);
+setInterval(tickMeters, 2400);
+</script>
+<script>
+(function(){
+  function send(action){try{if(window.chrome&&window.chrome.webview){window.chrome.webview.postMessage(JSON.stringify({action:action,state:state}));}}catch(e){}}
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest?e.target.closest('[data-act]'):null;
+    var act=btn?btn.getAttribute('data-act'):'';
+    if(act==='organize')setTimeout(function(){send('organize');},50);
+    if(act==='undo')setTimeout(function(){send('undo');},50);
+    if(act==='restore')setTimeout(function(){send('restore');},50);
+  },true);
+})();
+</script>
+</body>
+</html>
