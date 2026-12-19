@@ -17,8 +17,8 @@ internal static class Program
 
 internal sealed class MainForm : Form
 {
-    private readonly WebView2 _webView = new() { Dock = DockStyle.Fill, Visible = false };
-    private readonly Panel _splash = new() { Dock = DockStyle.Fill, BackColor = Color.FromArgb(11, 74, 51) };
+    private readonly WebView2 _webView = new() { Dock = DockStyle.Fill };
+    private readonly NotifyIcon _tray = new();
     private readonly string _desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
     private readonly string _appDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RDBDesktopOrganizer");
@@ -27,19 +27,19 @@ internal sealed class MainForm : Form
     public MainForm()
     {
         Text = "RDB Desktop Organizer";
-        Width = 1320; Height = 880;
-        MinimumSize = new Size(900, 620);
-        StartPosition = FormStartPosition.CenterScreen;
-        var label = new Label
-        {
-            Text = "RDB Desktop Organizer", ForeColor = Color.White,
-            Font = new Font("Segoe UI", 28, FontStyle.Bold),
-            Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter
-        };
-        _splash.Controls.Add(label);
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        TopMost = true;
+        BackColor = Color.FromArgb(8, 20, 40);
+        TransparencyKey = Color.FromArgb(8, 20, 40);
+        StartPosition = FormStartPosition.Manual;
+        var area = Screen.PrimaryScreen!.WorkingArea;
+        Width = Math.Min(1120, area.Width - 24);
+        Height = 118;
+        Location = new Point(area.Left + (area.Width - Width) / 2, area.Bottom - Height - 6);
         Controls.Add(_webView);
-        Controls.Add(_splash);
-        _splash.BringToFront();
+        SetupTray();
+        EnableAutoStart();
         Load += async (_, _) =>
         {
             try { await InitializeAsync(); }
@@ -50,6 +50,40 @@ internal sealed class MainForm : Form
                 Close();
             }
         };
+    }
+
+    private void SetupTray()
+    {
+        _tray.Icon = SystemIcons.Application;
+        _tray.Text = "RDB Desktop Organizer";
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Show dock", null, (_, _) => { Show(); TopMost = true; });
+        menu.Items.Add("Hide dock", null, (_, _) => Hide());
+        menu.Items.Add("Donation", null, (_, _) =>
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://rdb-bd.github.io/donate/") { UseShellExecute = true }));
+        menu.Items.Add("Exit", null, (_, _) => { _tray.Visible = false; Close(); });
+        _tray.ContextMenuStrip = menu;
+        _tray.DoubleClick += (_, _) => { Show(); TopMost = true; };
+        _tray.Visible = true;
+    }
+
+    private static void EnableAutoStart()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Run", true);
+            key?.SetValue("RDBDesktopOrganizer", "\"" + Application.ExecutablePath + "\"");
+        }
+        catch { }
+    }
+
+    private void SetExpanded(bool expanded)
+    {
+        var area = Screen.PrimaryScreen!.WorkingArea;
+        Height = expanded ? Math.Min(560, area.Height - 40) : 118;
+        Location = new Point(area.Left + (area.Width - Width) / 2, area.Bottom - Height - 6);
+        TopMost = true;
     }
 
     private async Task InitializeAsync()
@@ -65,11 +99,8 @@ internal sealed class MainForm : Form
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri) { UseShellExecute = true }); } catch { }
         };
         core.WebMessageReceived += (_, e) => HandleMessage(e.TryGetWebMessageAsString());
-        core.NavigationCompleted += (_, e) =>
-        {
-            if (e.IsSuccess) { _webView.Visible = true; _splash.Visible = false; }
-        };
-        string indexPath = Path.Combine(_appDir, "index.html");
+        try { core.DefaultBackgroundColor = Color.Transparent; } catch { }
+        string indexPath = Path.Combine(_appDir, "dock.html");
         await File.WriteAllTextAsync(indexPath, BuildHtml());
         core.Navigate(new Uri(indexPath).AbsoluteUri);
     }
@@ -134,10 +165,40 @@ internal sealed class MainForm : Form
             string action = doc.RootElement.GetProperty("action").GetString() ?? "";
             if (action == "organize") Organize(doc.RootElement.GetProperty("state"));
             else if (action is "undo" or "restore") Restore();
+            else if (action == "launch") Launch(doc.RootElement.GetProperty("name").GetString() ?? "");
+            else if (action == "expand") SetExpanded(true);
+            else if (action == "collapse") SetExpanded(false);
+            else if (action == "hide") Hide();
         }
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "RDB Desktop Organizer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    private void Launch(string name)
+    {
+        try
+        {
+            if (_paths.TryGetValue(name, out string? path) && (File.Exists(path) || Directory.Exists(path)))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+                return;
+            }
+            string target = name.ToLowerInvariant() switch
+            {
+                "this pc" => "shell:MyComputerFolder",
+                "recycle bin" => "shell:RecycleBinFolder",
+                _ => ""
+            };
+            if (target.Length > 0)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", target) { UseShellExecute = true });
+            else
+                MessageBox.Show("Could not find: " + name, "RDB Desktop Organizer", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Could not open " + name + ".\n\n" + ex.Message, "RDB Desktop Organizer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -189,7 +250,7 @@ internal sealed class MainForm : Form
     {
         var asm = Assembly.GetExecutingAssembly();
         string name = asm.GetManifestResourceNames()
-            .First(n => n.EndsWith("index.html", StringComparison.OrdinalIgnoreCase));
+            .First(n => n.EndsWith("dock.html", StringComparison.OrdinalIgnoreCase));
         using var stream = asm.GetManifestResourceStream(name)!;
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
