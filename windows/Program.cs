@@ -99,7 +99,7 @@ internal sealed class MainForm : Form
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri) { UseShellExecute = true }); } catch { }
         };
         core.WebMessageReceived += (_, e) => HandleMessage(e.TryGetWebMessageAsString());
-        try { core.DefaultBackgroundColor = Color.Transparent; } catch { }
+        try { _webView.DefaultBackgroundColor = Color.Transparent; } catch { }
         string indexPath = Path.Combine(_appDir, "dock.html");
         await File.WriteAllTextAsync(indexPath, BuildHtml());
         core.Navigate(new Uri(indexPath).AbsoluteUri);
