@@ -1,5 +1,5 @@
 #define MyAppName "RDB Desktop Organizer"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "RDB.BD"
 #define MyAppExeName "RDB-Desktop-Organizer.exe"
 
