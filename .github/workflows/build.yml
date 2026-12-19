@@ -39,8 +39,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: RDB Desktop Organizer v1.0.0 - free download
+          tag_name: v1.1.0
+          name: RDB Desktop Organizer v1.1.0 - free download
           body: |
             Free desktop organizer for Windows PC by RDB.BD.
 
