@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>RDB Dock</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",system-ui,sans-serif}
+html,body{background:transparent;overflow:hidden;height:100%}
+body{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:8px}
+#shelf{display:none;width:min(980px,96vw);background:rgba(10,24,44,.88);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:16px 18px 12px;margin-bottom:12px;box-shadow:0 24px 60px rgba(0,0,0,.5);color:#fff}
+#shelf.open{display:block;animation:up .22s ease}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.shead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.shead h2{font-size:17px;font-weight:650;flex:1}
+#search{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#fff;padding:8px 14px;width:220px;outline:none}
+#search::placeholder{color:rgba(255,255,255,.55)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:300px;overflow:auto}
+.app{background:transparent;border:0;color:#fff;cursor:pointer;padding:10px 4px 8px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.app:hover{background:rgba(255,255,255,.12)}
+.tile{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:21px;font-weight:700;color:#fff;box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.app span{font-size:11.5px;line-height:1.25;text-align:center;max-width:88px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#dock{display:flex;align-items:flex-end;gap:6px;background:rgba(8,20,40,.82);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.2);border-radius:26px;padding:10px 14px 8px;box-shadow:0 22px 55px rgba(0,0,0,.55)}
+.di{position:relative;background:transparent;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px}
+.di .tile{width:54px;height:54px;border-radius:15px;font-size:23px;transition:transform .16s ease;transform-origin:bottom center}
+.di:hover .tile{transform:scale(1.28) translateY(-6px)}
+.di small{color:rgba(255,255,255,.85);font-size:10px}
+.di .dot{width:5px;height:5px;border-radius:50%;background:#7ee2a8;opacity:0}
+.di.active .dot{opacity:1}
+.sep{width:1px;height:52px;background:rgba(255,255,255,.22);margin:0 4px 8px}
+#clock{color:#fff;text-align:center;padding:0 6px 4px;min-width:74px}
+#clock b{font-size:16px;display:block}
+#clock small{font-size:10px;color:rgba(255,255,255,.75)}
+.tip{position:absolute;bottom:86px;background:rgba(0,0,0,.85);color:#fff;font-size:11px;padding:4px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s}
+.di:hover .tip{opacity:1}
+</style></head><body>
+<section id="shelf">
+  <div class="shead"><h2 id="stitle">Apps</h2><input id="search" placeholder="Search apps..."></div>
+  <div class="grid" id="grid"></div>
+</section>
+<nav id="dock"></nav>
+<script>
+"use strict";
+var state={apps:[
+{name:"Brave",group:"browsers",c1:"#fb542b",c2:"#d63a12",icon:"globe"},
+{name:"Telegram",group:"chat",c1:"#2aabee",c2:"#1b7fc4",icon:"plane"},
+{name:"VLC",group:"media",c1:"#ff8a1e",c2:"#d95d00",icon:"play"}
+]};
+var groups=[
+{id:"favorites",name:"Favorites",c1:"#f5b301",c2:"#d97706",glyph:"★"},
+{id:"browsers",name:"Browsers",c1:"#1f6fd6",c2:"#1464c8",glyph:"◎"},
+{id:"media",name:"Media",c1:"#ff8a1e",c2:"#d95d00",glyph:"▶"},
+{id:"chat",name:"Chat",c1:"#25d366",c2:"#128c7e",glyph:"✈"},
+{id:"tools",name:"Tools",c1:"#7a4fd0",c2:"#5b3aa8",glyph:"⚒"},
+{id:"rdb",name:"RDB",c1:"#0e6b4a",c2:"#0b4a33",glyph:"♥"},
+{id:"system",name:"System",c1:"#455a6b",c2:"#263238",glyph:"▣"}];
+var openGroup=null;
+function send(o){try{if(window.chrome&&window.chrome.webview)window.chrome.webview.postMessage(JSON.stringify(o));}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function letter(n){return esc((n||"?").trim().charAt(0).toUpperCase());}
+function appsOf(id){return id==="favorites"?state.apps.slice(0,14):state.apps.filter(function(a){return a.group===id;});}
+function renderDock(){
+  var d=document.getElementById("dock"),h="";
+  groups.forEach(function(g){
+    h+='<button class="di'+(openGroup===g.id?" active":"")+'" data-group="'+g.id+'"><span class="tip">'+g.name+" ("+appsOf(g.id).length+')</span><span class="tile" style="background:linear-gradient(145deg,'+g.c1+","+g.c2+')">'+g.glyph+'</span><span class="dot"></span></button>';
+  });
+  h+='<div class="sep"></div>';
+  h+='<button class="di" data-act="donate"><span class="tip">Donation</span><span class="tile" style="background:linear-gradient(145deg,#e11d48,#9f1239)">♥</span><span class="dot"></span></button>';
+  h+='<button class="di" data-act="hide"><span class="tip">Hide dock</span><span class="tile" style="background:linear-gradient(145deg,#475569,#1e293b)">⌄</span><span class="dot"></span></button>';
+  h+='<div id="clock"><b id="ctime">--:--</b><small id="cdate"></small></div>';
+  d.innerHTML=h; tick();
+}
+function renderShelf(){
+  var s=document.getElementById("shelf");
+  if(!openGroup){s.className="";send({action:"collapse"});return;}
+  var g=groups.filter(function(x){return x.id===openGroup;})[0];
+  document.getElementById("stitle").textContent=g.name;
+  var q=document.getElementById("search").value.toLowerCase();
+  var list=appsOf(openGroup).filter(function(a){return a.name.toLowerCase().indexOf(q)>=0;});
+  document.getElementById("grid").innerHTML=list.length?list.map(function(a){
+    return '<button class="app" data-name="'+esc(a.name)+'"><span class="tile" style="background:linear-gradient(145deg,'+a.c1+","+a.c2+')">'+letter(a.name)+'</span><span>'+esc(a.name)+"</span></button>";
+  }).join(""):'<p style="color:rgba(255,255,255,.7);padding:14px">No apps here yet.</p>';
+  s.className="open"; send({action:"expand"});
+}
+function tick(){
+  var n=new Date(),c=document.getElementById("ctime"),d=document.getElementById("cdate");
+  if(c)c.textContent=n.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  if(d)d.textContent=n.toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"});
+}
+setInterval(tick,1000);
+document.addEventListener("click",function(e){
+  var app=e.target.closest("[data-name]");
+  if(app){send({action:"launch",name:app.getAttribute("data-name")});return;}
+  var g=e.target.closest("[data-group]");
+  if(g){var id=g.getAttribute("data-group");openGroup=(openGroup===id)?null:id;renderDock();renderShelf();return;}
+  var a=e.target.closest("[data-act]");
+  if(a){var act=a.getAttribute("data-act");
+    if(act==="donate")window.open("https://rdb-bd.github.io/donate/","_blank");
+    if(act==="hide")send({action:"hide"});
+  }
+});
+document.getElementById("search").addEventListener("input",renderShelf);
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){openGroup=null;renderDock();renderShelf();}});
+renderDock();
+</script></body></html>
